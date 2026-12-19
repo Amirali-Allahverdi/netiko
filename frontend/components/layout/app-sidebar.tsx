@@ -59,12 +59,8 @@ function NavLink({ item }: { item: NavItem }) {
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton
-        asChild
-        isActive={active}
-        tooltip={item.label}
-        className="h-10 rounded-lg px-3 transition-colors"
-      >
+    <SidebarMenuButton
+      render={
         <Link
           className="flex items-center gap-2"
           href={item.href}
@@ -73,7 +69,11 @@ function NavLink({ item }: { item: NavItem }) {
           <Icon className="size-[19px] shrink-0" />
           <span>{item.label}</span>
         </Link>
-      </SidebarMenuButton>
+      }
+      isActive={active}
+      tooltip={item.label}
+      className="h-10 rounded-lg px-3 transition-colors"
+    />
     </SidebarMenuItem>
   )
 }
@@ -88,18 +88,20 @@ function TeamNavigation({ team }: { team: Team }) {
   return (
     <Collapsible defaultOpen={isTeamActive} className="group/team">
       <SidebarMenuItem>
-        <CollapsibleTrigger asChild>
-          <SidebarMenuButton
-            tooltip={team.name}
-            className="h-10 rounded-lg px-3"
-          >
-            <UsersGroupTwoRoundedIcon className="size-[19px] shrink-0" />
+        <CollapsibleTrigger
+          render={
+            <SidebarMenuButton
+              tooltip={team.name}
+              className="h-10 rounded-lg px-3"
+            >
+              <UsersGroupTwoRoundedIcon className="size-[19px] shrink-0" />
 
-            <span className="flex-1 truncate">{team.name}</span>
+              <span className="flex-1 truncate">{team.name}</span>
 
-            <ChevronsUpDownIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[state=open]/team:rotate-180" />
-          </SidebarMenuButton>
-        </CollapsibleTrigger>
+              <ChevronsUpDownIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[state=open]/team:rotate-180" />
+            </SidebarMenuButton>
+          }
+        />
 
         <CollapsibleContent>
           <SidebarMenuSub>
@@ -108,17 +110,20 @@ function TeamNavigation({ team }: { team: Team }) {
               const active = isRouteActive(pathname, item)
 
               return (
-                <SidebarMenuSubItem key={item.href}>
-                  <SidebarMenuSubButton asChild isActive={active}>
-                    <Link
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                    >
-                      <Icon className="size-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </Link>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
+                  <SidebarMenuSubItem key={item.href}>
+                    <SidebarMenuSubButton
+                      render={
+                        <Link
+                          href={item.href}
+                          aria-current={active ? "page" : undefined}
+                        >
+                          <Icon className="size-4 shrink-0" />
+                          <span>{item.label}</span>
+                        </Link>
+                      }
+                      isActive={active}
+                    />
+                  </SidebarMenuSubItem>
               )
             })}
           </SidebarMenuSub>
