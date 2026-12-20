@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useRouter } from "next/navigation"
 import { toast } from "@/components/ui/toast"
-import { useLogin } from "@/lib/api/auth/auth-queries"
+import { useLogin } from "@/features/auth/api"
 import { loginCopy } from "../constants/login.copy"
 import {
   loginSchema,
