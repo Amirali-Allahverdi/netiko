@@ -11,7 +11,7 @@ export function applyLoginServerErrors(
     setError("root.server", {
       type: "server",
       message:
-        error instanceof Error ? error.message : loginCopy.errors.unknown,
+        error instanceof Error ? getApiErrorMessage(error) : loginCopy.errors.unknown,
     })
     return
   }

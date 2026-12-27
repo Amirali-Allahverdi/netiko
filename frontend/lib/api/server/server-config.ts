@@ -11,7 +11,7 @@ export function getBackendBaseUrl(): string {
   const configuredUrl = process.env.BACKEND_API_URL;
   if (!configuredUrl) {
     throw ApiError.configuration(
-      'BACKEND_API_URL is not configured. Add it to the server environment.',
+      'متغیر BACKEND_API_URL تنظیم نشده است. آن را در محیط سرور اضافه کنید.',
     );
   }
 
@@ -19,11 +19,11 @@ export function getBackendBaseUrl(): string {
   try {
     parsedUrl = new URL(configuredUrl);
   } catch {
-    throw ApiError.configuration('BACKEND_API_URL must be a valid absolute URL.');
+    throw ApiError.configuration('BACKEND_API_URL باید یک URL مطلق معتبر باشد.');
   }
 
   if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
-    throw ApiError.configuration('BACKEND_API_URL must use HTTP or HTTPS.');
+    throw ApiError.configuration('BACKEND_API_URL باید از نوع HTTP یا HTTPS باشد.');
   }
 
   return parsedUrl.toString().replace(/\/+$/, '');

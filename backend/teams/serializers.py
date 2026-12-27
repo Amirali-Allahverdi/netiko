@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
+from common.errors import ApiValidationError
 from teams.models import Team, TeamMembership
 
 User = get_user_model()
@@ -27,7 +28,10 @@ class TeamSerializer(serializers.ModelSerializer):
         if request.user.is_superuser:
             return workspace
         if not workspace.memberships.filter(user=request.user).exists():
-            raise serializers.ValidationError("You are not a member of this workspace.")
+            raise ApiValidationError(
+                {"workspace": ["You are not a member of this workspace."]},
+                code="WORKSPACE_NOT_MEMBER",
+            )
         return workspace
 
 
@@ -39,5 +43,8 @@ class TeamMemberAddSerializer(serializers.Serializer):
         try:
             self.user = User.objects.get(username=value)
         except User.DoesNotExist:
-            raise serializers.ValidationError("No such user.")
+            raise ApiValidationError(
+                {"username": ["No such user."]},
+                code="AUTH_USER_NOT_FOUND",
+            )
         return value

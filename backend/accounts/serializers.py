@@ -2,6 +2,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
+from common.errors import ApiValidationError
+
 User = get_user_model()
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -14,7 +16,10 @@ class RegisterSerializer(serializers.ModelSerializer):
 
     def validate_email(self, value):
         if value and User.objects.filter(email__iexact=value).exists():
-            raise serializers.ValidationError("A user with this email already exists.")
+            raise ApiValidationError(
+                {"email": ["A user with this email already exists."]},
+                code="AUTH_EMAIL_EXISTS",
+            )
         return value
 
     def create(self, validated_data):
@@ -37,5 +42,8 @@ class ChangePasswordSerializer(serializers.Serializer):
     def validate_old_password(self, value):
         user = self.context['request'].user
         if not user.check_password(value):
-            raise serializers.ValidationError("Old password is incorrect.")
+            raise ApiValidationError(
+                {"old_password": ["Old password is incorrect."]},
+                code="AUTH_OLD_PASSWORD_INVALID",
+            )
         return value

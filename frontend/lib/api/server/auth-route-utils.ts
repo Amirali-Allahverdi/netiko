@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { jsonError } from '../core/http-error-response';
+
 export function isSameOriginMutation(request: Request): boolean {
   try {
     const origin = request.headers.get('origin');
@@ -33,10 +35,12 @@ export async function relayResponse(response: Response): Promise<Response> {
 
   // Avoid leaking Django debug pages or infrastructure details to the browser.
   if (response.status >= 500) {
-    return Response.json(
-      { detail: 'The authentication service could not complete the request.' },
-      { status: response.status, headers },
-    );
+    return jsonError(response.status, {
+      code:
+        response.status === 504
+          ? 'AUTH_SERVICE_TIMEOUT'
+          : 'AUTH_SERVICE_UNAVAILABLE',
+    });
   }
 
   const body = await response.arrayBuffer();

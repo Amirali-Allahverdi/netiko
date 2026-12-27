@@ -6,6 +6,7 @@ import {
   type TokenPairResponseDto,
 } from '@/contracts';
 import { ApiError } from '../core/api-error';
+import { jsonError } from '../core/http-error-response';
 import { clearAuthCookies, setAuthCookies } from './auth-cookies';
 import { isSameOriginMutation } from './auth-route-utils';
 import {
@@ -50,13 +51,6 @@ const routeRules: Array<{ pattern: RegExp; methods: readonly HttpMethod[] }> = [
   { pattern: new RegExp(`^/api/audit-events/${UUID}/$`), methods: ['GET'] },
   { pattern: /^\/api\/dashboard\/$/, methods: ['GET'] },
 ];
-
-function jsonError(status: number, detail: string): Response {
-  return Response.json(
-    { detail },
-    { status, headers: { 'Cache-Control': 'no-store' } },
-  );
-}
 
 function makeBackendPath(pathSegments: string[]): string {
   const encoded = pathSegments.map((segment) => encodeURIComponent(segment));
@@ -121,7 +115,7 @@ async function refreshTokens(refreshToken: string): Promise<TokenPairResponseDto
   if (response.status === 400 || response.status === 401) return null;
   if (!response.ok) {
     const payload = response.status >= 500
-      ? { detail: 'The backend authentication service could not complete the request.' }
+      ? { code: 'AUTH_SERVICE_UNAVAILABLE', detail: 'The backend authentication service could not complete the request.' }
       : await readBackendPayload(response);
     throw ApiError.fromHttp(response.status, payload);
   }
@@ -157,10 +151,7 @@ function relayBackendResponse(response: Response, payload?: ArrayBuffer): Respon
     if (requestId) headers.set('X-Request-ID', requestId);
     if (retryAfter) headers.set('Retry-After', retryAfter);
     headers.set('Cache-Control', 'no-store');
-    return Response.json(
-      { detail: 'The backend service could not complete the request.' },
-      { status: response.status, headers },
-    );
+    return jsonError(response.status, {});
   }
 
   const allowedHeaders = [
@@ -188,16 +179,16 @@ export async function proxyBackendRequest(
   pathSegments: string[],
 ): Promise<Response> {
   const method = request.method.toUpperCase();
-  if (!isHttpMethod(method)) return jsonError(405, 'Method not allowed.');
+  if (!isHttpMethod(method)) return jsonError(405, { code: 'METHOD_NOT_ALLOWED' });
 
   if (method !== 'GET' && !isSameOriginMutation(request)) {
-    return jsonError(403, 'Cross-origin request rejected.');
+    return jsonError(403, { code: 'FORBIDDEN' });
   }
 
   const backendPath = makeBackendPath(pathSegments);
   const rule = getRouteRule(backendPath);
-  if (!rule) return jsonError(404, 'Backend endpoint is not exposed through this proxy.');
-  if (!rule.methods.includes(method)) return jsonError(405, 'Method not allowed for this endpoint.');
+  if (!rule) return jsonError(404, { code: 'NOT_FOUND' });
+  if (!rule.methods.includes(method)) return jsonError(405, { code: 'METHOD_NOT_ALLOWED' });
 
   const search = new URL(request.url).search;
   const body = method === 'GET' ? undefined : await request.arrayBuffer();

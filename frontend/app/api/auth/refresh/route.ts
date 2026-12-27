@@ -1,5 +1,6 @@
 import { TokenRefreshResponseSchema } from '@/contracts';
 import { clearAuthCookies, setAuthCookies } from '@/lib/api/server/auth-cookies';
+import { jsonError } from '@/lib/api/core/http-error-response';
 import {
   isSameOriginMutation,
   relayResponse,
@@ -9,20 +10,13 @@ import { cookies } from 'next/headers';
 
 export const runtime = 'nodejs';
 
-function jsonError(status: number, detail: string): Response {
-  return Response.json(
-    { detail },
-    { status, headers: { 'Cache-Control': 'no-store' } },
-  );
-}
-
 export async function POST(request: Request): Promise<Response> {
   if (!isSameOriginMutation(request)) {
-    return jsonError(403, 'Cross-origin request rejected.');
+    return jsonError(403, { code: 'FORBIDDEN' });
   }
 
   const refreshToken = (await cookies()).get(REFRESH_COOKIE_NAME)?.value;
-  if (!refreshToken) return jsonError(401, 'No refresh session is available.');
+  if (!refreshToken) return jsonError(401, { code: 'AUTH_NO_REFRESH_SESSION' });
 
   try {
     const upstream = await fetch(`${getBackendBaseUrl()}/api/auth/token/refresh/`, {
@@ -46,15 +40,15 @@ export async function POST(request: Request): Promise<Response> {
     const parsed = TokenRefreshResponseSchema.safeParse(await upstream.json());
     if (!parsed.success) {
       await clearAuthCookies();
-      return jsonError(502, 'Authentication service returned an invalid refresh response.');
+      return jsonError(502, { code: 'AUTH_INVALID_TOKEN_RESPONSE' });
     }
 
     await setAuthCookies(parsed.data);
     return Response.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     if (error instanceof Error && error.name === 'TimeoutError') {
-      return jsonError(504, 'Authentication service timed out.');
+      return jsonError(504, { code: 'AUTH_SERVICE_TIMEOUT' });
     }
-    return jsonError(502, 'Authentication service is temporarily unavailable.');
+    return jsonError(502, { code: 'AUTH_SERVICE_UNAVAILABLE' });
   }
 }

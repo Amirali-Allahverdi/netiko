@@ -78,7 +78,12 @@ describe('apiClient auto-refresh on 401', () => {
 
     globalThis.fetch = fetchMock
 
-    await expect(apiRequest('/api/tasks/', makeOptions())).rejects.toThrow('Server error')
+    await expect(apiRequest('/api/tasks/', makeOptions())).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 500,
+      code: 'INTERNAL_SERVER_ERROR',
+      message: 'سرور خطای داخلی رخ داد. لطفاً دوباره تلاش کنید.',
+    })
     expect(mockedRefresh).not.toHaveBeenCalled()
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })

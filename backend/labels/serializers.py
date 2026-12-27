@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from common.errors import ApiValidationError
 from labels.models import Label
 
 
@@ -11,5 +12,8 @@ class LabelSerializer(serializers.ModelSerializer):
     def validate_workspace(self, workspace):
         request = self.context["request"]
         if not request.user.is_superuser and not workspace.memberships.filter(user=request.user).exists():
-            raise serializers.ValidationError("You are not a member of this workspace.")
+            raise ApiValidationError(
+                {"workspace": ["You are not a member of this workspace."]},
+                code="WORKSPACE_NOT_MEMBER",
+            )
         return workspace

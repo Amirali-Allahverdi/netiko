@@ -1,3 +1,10 @@
+import {
+  fallbackErrorCodeForStatus,
+  normalizeErrorCode,
+  type ApiErrorCode,
+} from './error-codes';
+import { faMessage } from './messages/fa';
+
 export type ApiErrorKind =
   | 'http'
   | 'network'
@@ -18,6 +25,15 @@ export interface SerializedApiError {
   requestId?: string;
 }
 
+export interface NormalizedApiError {
+  code: ApiErrorCode;
+  message: string;
+  status?: number;
+  fieldErrors: FieldErrors;
+  requestId?: string;
+  details?: unknown;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -34,20 +50,29 @@ function collectMessages(value: unknown): string[] {
 function extractFieldErrors(payload: unknown): FieldErrors {
   if (!isRecord(payload)) return {};
 
-  // Our BFF validation responses wrap Zod's field map in `errors`; DRF usually
-  // returns the field map directly. Support both shapes without nesting errors.errors.
-  const source = isRecord(payload.errors) ? payload.errors : payload;
+  const source = isRecord(payload.field_errors)
+    ? payload.field_errors
+    : isRecord(payload.errors)
+      ? payload.errors
+      : payload;
   const result: FieldErrors = {};
 
   for (const [key, value] of Object.entries(source)) {
-    if (key === 'detail' || key === 'code' || key === 'message') continue;
+    if (
+      key === 'detail' ||
+      key === 'code' ||
+      key === 'message' ||
+      key === 'field_errors' ||
+      key === 'errors'
+    ) {
+      continue;
+    }
     const messages = collectMessages(value);
     if (messages.length > 0) result[key] = messages;
   }
 
   return result;
 }
-
 
 function extractIssueFieldErrors(details: unknown): FieldErrors {
   if (!Array.isArray(details)) return {};
@@ -72,33 +97,10 @@ function readString(
   return typeof candidate === 'string' ? candidate : undefined;
 }
 
-function fallbackHttpMessage(status: number): string {
-  switch (status) {
-    case 400:
-      return 'The submitted data is invalid.';
-    case 401:
-      return 'Your session is invalid or has expired.';
-    case 403:
-      return 'You do not have permission to perform this action.';
-    case 404:
-      return 'The requested resource was not found.';
-    case 409:
-      return 'This operation conflicts with the current resource state.';
-    case 422:
-      return 'The submitted data could not be processed.';
-    case 429:
-      return 'Too many requests. Please try again shortly.';
-    default:
-      return status >= 500
-        ? 'The server could not complete the request.'
-        : 'The request could not be completed.';
-  }
-}
-
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
   readonly status?: number;
-  readonly code?: string;
+  readonly code: ApiErrorCode | string;
   readonly fieldErrors: FieldErrors;
   readonly requestId?: string;
   readonly details?: unknown;
@@ -107,7 +109,7 @@ export class ApiError extends Error {
     kind: ApiErrorKind;
     message: string;
     status?: number;
-    code?: string;
+    code?: ApiErrorCode | string;
     fieldErrors?: FieldErrors;
     requestId?: string;
     details?: unknown;
@@ -117,7 +119,7 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.kind = params.kind;
     this.status = params.status;
-    this.code = params.code;
+    this.code = params.code ?? 'UNKNOWN_ERROR';
     this.fieldErrors = params.fieldErrors ?? {};
     this.requestId = params.requestId;
     this.details = params.details;
@@ -131,23 +133,17 @@ export class ApiError extends Error {
     payload: unknown,
     requestId?: string,
   ): ApiError {
-    const message =
-      readString(payload, 'detail') ??
-      readString(payload, 'message') ??
-      (typeof payload === 'string' &&
-      payload.length > 0 &&
-      payload.length < 500 &&
-      !/^\s*</.test(payload)
-        ? payload
-        : undefined) ??
-      fallbackHttpMessage(status);
+    const fieldErrors = extractFieldErrors(payload);
+    const code =
+      normalizeErrorCode(readString(payload, 'code')) ??
+      fallbackErrorCodeForStatus(status, Object.keys(fieldErrors).length > 0);
 
     return new ApiError({
       kind: 'http',
       status,
-      message,
-      code: readString(payload, 'code'),
-      fieldErrors: extractFieldErrors(payload),
+      message: faMessage(code),
+      code,
+      fieldErrors,
       requestId,
       details: payload,
     });
@@ -156,7 +152,8 @@ export class ApiError extends Error {
   static network(cause?: unknown): ApiError {
     return new ApiError({
       kind: 'network',
-      message: 'Could not connect to the server. Check your connection and try again.',
+      message: faMessage('NETWORK_ERROR'),
+      code: 'NETWORK_ERROR',
       cause,
     });
   }
@@ -164,7 +161,8 @@ export class ApiError extends Error {
   static timeout(cause?: unknown): ApiError {
     return new ApiError({
       kind: 'timeout',
-      message: 'The request took too long. Please try again.',
+      message: faMessage('REQUEST_TIMEOUT'),
+      code: 'REQUEST_TIMEOUT',
       cause,
     });
   }
@@ -172,15 +170,21 @@ export class ApiError extends Error {
   static aborted(cause?: unknown): ApiError {
     return new ApiError({
       kind: 'aborted',
-      message: 'The request was cancelled.',
+      message: faMessage('REQUEST_ABORTED'),
+      code: 'REQUEST_ABORTED',
       cause,
     });
   }
 
-  static requestValidation(message: string, details?: unknown): ApiError {
+  static requestValidation(
+    message: string,
+    details?: unknown,
+    code: ApiErrorCode = 'REQUEST_VALIDATION_ERROR',
+  ): ApiError {
     return new ApiError({
       kind: 'request_validation',
-      message,
+      message: faMessage(code, message),
+      code,
       details,
       fieldErrors: extractIssueFieldErrors(details),
     });
@@ -189,13 +193,28 @@ export class ApiError extends Error {
   static responseValidation(message: string, details?: unknown): ApiError {
     return new ApiError({
       kind: 'response_validation',
-      message,
+      message: faMessage('RESPONSE_VALIDATION_ERROR', message),
+      code: 'RESPONSE_VALIDATION_ERROR',
       details,
     });
   }
 
   static configuration(message: string): ApiError {
-    return new ApiError({ kind: 'configuration', message });
+    return new ApiError({
+      kind: 'configuration',
+      message: faMessage('CONFIGURATION_ERROR', message),
+      code: 'CONFIGURATION_ERROR',
+    });
+  }
+
+  static unauthorized(cause?: unknown): ApiError {
+    return new ApiError({
+      kind: 'http',
+      status: 401,
+      message: faMessage('AUTHENTICATION_REQUIRED'),
+      code: 'AUTHENTICATION_REQUIRED',
+      cause,
+    });
   }
 
   toJSON(): SerializedApiError {
@@ -216,9 +235,34 @@ export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError;
 }
 
+export function normalizeApiError(error: unknown): NormalizedApiError {
+  if (error instanceof ApiError) {
+    const code =
+      normalizeErrorCode(error.code) ??
+      fallbackErrorCodeForStatus(
+        error.status ?? 0,
+        Object.keys(error.fieldErrors).length > 0,
+      );
+
+    return {
+      code,
+      message: faMessage(code),
+      status: error.status,
+      fieldErrors: error.fieldErrors,
+      ...(error.requestId ? { requestId: error.requestId } : {}),
+      details: error.details,
+    };
+  }
+
+  return {
+    code: 'UNKNOWN_ERROR',
+    message: faMessage('UNKNOWN_ERROR'),
+    fieldErrors: {},
+    details: error,
+  };
+}
+
 /** Safe, UI-facing message helper. Do not render `details` directly. */
 export function getApiErrorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  // Do not leak arbitrary exception messages (URLs, implementation details) to UI.
-  return 'An unexpected error occurred. Please try again.';
+  return normalizeApiError(error).message;
 }

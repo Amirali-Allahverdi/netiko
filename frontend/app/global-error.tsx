@@ -22,10 +22,10 @@ export default function GlobalError({ error, retry }: GlobalErrorProps) {
             textAlign: 'center',
           }}
         >
-          <h1>Application error</h1>
-          <p>The application could not render this page.</p>
+          <h1>خطای برنامه</h1>
+          <p>این صفحه قابل نمایش نشد. لطفاً دوباره تلاش کنید.</p>
           <button type="button" onClick={retry}>
-            Try again
+            تلاش مجدد
           </button>
           {process.env.NODE_ENV === 'development' ? (
             <pre style={{ maxWidth: '100%', overflow: 'auto' }}>{error.message}</pre>

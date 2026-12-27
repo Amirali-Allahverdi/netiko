@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
+from common.errors import ApiValidationError
 from .models import Workspace, WorkspaceMembership
 
 User = get_user_model()
@@ -28,6 +29,9 @@ class WorkspaceMemberAddSerializer(serializers.Serializer):
         try:
             self.user = User.objects.get(username = value)
         except User.DoesNotExist:
-            raise serializers.ValidationError("No such user.")
+            raise ApiValidationError(
+                {"username": ["No such user."]},
+                code="AUTH_USER_NOT_FOUND",
+            )
         return value
     

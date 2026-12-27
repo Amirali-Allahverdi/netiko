@@ -66,7 +66,9 @@ export async function executeApiRequest<TSchema extends z.ZodType>(
 
   let body: string | undefined;
   if (options.body !== undefined && method === 'GET') {
-    throw ApiError.requestValidation('GET requests cannot include a request body.');
+    throw ApiError.requestValidation(
+      'درخواست GET نمی‌تواند بدنه داشته باشد.',
+    );
   }
 
   let outgoingBody: unknown = options.body;
@@ -74,7 +76,7 @@ export async function executeApiRequest<TSchema extends z.ZodType>(
     const parsedRequest = options.requestSchema.safeParse(options.body);
     if (!parsedRequest.success) {
       throw ApiError.requestValidation(
-        'The request payload does not match its API contract.',
+        'payload درخواست با قرارداد API هم‌خوان نیست.',
         parsedRequest.error.issues,
       );
     }
@@ -95,10 +97,15 @@ export async function executeApiRequest<TSchema extends z.ZodType>(
     try {
       serializedBody = JSON.stringify(outgoingBody);
     } catch (cause) {
-      throw ApiError.requestValidation('The request payload is not JSON-serializable.', cause);
+      throw ApiError.requestValidation(
+        'payload درخواست قابل سریال‌سازی JSON نیست.',
+        cause,
+      );
     }
     if (serializedBody === undefined) {
-      throw ApiError.requestValidation('The request payload must be JSON-serializable.');
+      throw ApiError.requestValidation(
+        'payload درخواست باید قابل سریال‌سازی JSON باشد.',
+      );
     }
 
     headers.set('Content-Type', 'application/json');

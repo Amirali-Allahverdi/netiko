@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from common.errors import ApiValidationError
 from projects.models import Project
 
 
@@ -26,5 +27,8 @@ class ProjectDetailSerializer(serializers.ModelSerializer):
     def validate_team(self, team):
         request = self.context["request"]
         if not request.user.is_superuser and not team.memberships.filter(user=request.user).exists():
-            raise serializers.ValidationError("You are not a member of this team.")
+            raise ApiValidationError(
+                {"team": ["You are not a member of this team."]},
+                code="TEAM_NOT_MEMBER",
+            )
         return team

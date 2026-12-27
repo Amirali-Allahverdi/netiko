@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from common.errors import ApiValidationError
 from tasks.models import Task, AssignmentRule
 from labels.serializers import LabelSerializer
 from labels.models import Label
@@ -43,15 +44,19 @@ class TaskDetailSerializer(serializers.ModelSerializer):
         assignee = attrs.get("assignee")
         if project and assignee:
             if not project.team.memberships.filter(user=assignee).exists():
-                raise serializers.ValidationError(
-                    {"assignee": "Assignee must be a member of the task's team."}
+                raise ApiValidationError(
+                    {"assignee": ["Assignee must be a member of the task's team."]},
+                    code="TASK_ASSIGNEE_NOT_TEAM_MEMBER",
                 )
         return attrs
 
     def validate_project(self, project):
         request = self.context["request"]
         if not request.user.is_superuser and not project.team.memberships.filter(user=request.user).exists():
-            raise serializers.ValidationError("You are not a member of this project's team.")
+            raise ApiValidationError(
+                {"project": ["You are not a member of this project's team."]},
+                code="TASK_PROJECT_NOT_TEAM_MEMBER",
+            )
         return project
 
     def validate_label_ids(self, labels):
@@ -73,7 +78,13 @@ class AssignmentRuleSerializer(serializers.ModelSerializer):
         label = attrs.get("label") or getattr(self.instance, "label", None)
         target_user = attrs.get("target_user") or getattr(self.instance, "target_user", None)
         if strategy == AssignmentRule.Strategy.LABEL_BASED and not label:
-            raise serializers.ValidationError({"label": "Required for label_based strategy."})
+            raise ApiValidationError(
+                {"label": ["Required for label_based strategy."]},
+                code="ASSIGNMENT_RULE_LABEL_REQUIRED",
+            )
         if strategy == AssignmentRule.Strategy.DEFAULT_ASSIGNEE and not target_user:
-            raise serializers.ValidationError({"target_user": "Required for default_assignee strategy."})
+            raise ApiValidationError(
+                {"target_user": ["Required for default_assignee strategy."]},
+                code="ASSIGNMENT_RULE_TARGET_USER_REQUIRED",
+            )
         return attrs

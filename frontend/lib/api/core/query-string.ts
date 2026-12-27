@@ -28,7 +28,9 @@ export function buildQueryString(query?: object): string {
         typeof item !== 'number' &&
         typeof item !== 'boolean'
       ) {
-        throw ApiError.requestValidation(`Unsupported query parameter value for "${key}".`);
+        throw ApiError.requestValidation(
+          `مقدار نامعتبر برای پارامتر جست‌وجو "${key}".`,
+        );
       }
       params.append(key, String(item));
     }
@@ -48,13 +50,13 @@ export function parseQueryParams(
   const parsed = schema.safeParse(query ?? {});
   if (!parsed.success) {
     throw ApiError.requestValidation(
-      'The query parameters do not match their API contract.',
+      'پارامترهای جست‌وجو با قرارداد API هم‌خوان نیست.',
       parsed.error.issues,
     );
   }
 
   if (typeof parsed.data !== 'object' || parsed.data === null || Array.isArray(parsed.data)) {
-    throw ApiError.requestValidation('A query schema must produce an object.');
+    throw ApiError.requestValidation('اسکیمای جست‌وجو باید شیء برگرداند.');
   }
 
   return parsed.data as object;

@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/field"
 
 type AuthFieldProps = Omit<ComponentProps<typeof Input>, "name" | "id"> & {
-  label: string
+  label?: string
   registration: UseFormRegisterReturn
   error?: string
 }

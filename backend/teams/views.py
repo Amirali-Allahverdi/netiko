@@ -5,6 +5,7 @@ from rest_framework.response import Response
 
 from common.mixins import WorkspaceScopedQuerysetMixin
 from common.permissions import IsWorkspaceMember, IsTeamLeadOrWorkspaceAdmin
+from common.errors import ApiError, ApiNotFoundError
 from audit.utils import log_event
 from audit.models import AuditEvent
 from teams.models import Team, TeamMembership
@@ -73,15 +74,20 @@ class TeamViewSet(WorkspaceScopedQuerysetMixin, viewsets.ModelViewSet):
 
         # Must already be a workspace member before joining a team.
         if not WorkspaceMembership.objects.filter(workspace=team.workspace, user=serializer.user).exists():
-            return Response(
-                {"detail": "User must join the workspace before joining a team."},
-                status=status.HTTP_400_BAD_REQUEST,
+            raise ApiError(
+                code="TEAM_USER_JOIN_WORKSPACE_FIRST",
+                detail="User must join the workspace before joining a team.",
+                status_code=400,
             )
         membership, created = TeamMembership.objects.get_or_create(
             team=team, user=serializer.user, defaults={"role": serializer.validated_data["role"]},
         )
         if not created:
-            return Response({"detail": "User is already on this team."}, status=status.HTTP_400_BAD_REQUEST)
+            raise ApiError(
+                code="TEAM_USER_ALREADY_MEMBER",
+                detail="User is already on this team.",
+                status_code=400,
+            )
         log_event(
             workspace=team.workspace, actor=request.user, action=AuditEvent.Action.MEMBER_ADD,
             target=membership, description=f"{serializer.user.username} added to team '{team.name}'",
@@ -95,7 +101,7 @@ class TeamViewSet(WorkspaceScopedQuerysetMixin, viewsets.ModelViewSet):
         try:
             membership = TeamMembership.objects.get(team=team, user_id=user_id)
         except TeamMembership.DoesNotExist:
-            return Response({"detail": "Not a member."}, status=status.HTTP_404_NOT_FOUND)
+            raise ApiNotFoundError(code="TEAM_NOT_MEMBER", detail="Not a member.")
         username = membership.user.username
         membership.delete()
         log_event(

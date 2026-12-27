@@ -134,7 +134,7 @@ export async function serverApiRequest<TSchema extends z.ZodType>(
   }
 
   if (!accessToken) {
-    throw ApiError.fromHttp(401, { detail: 'Authentication is required.' });
+    throw ApiError.unauthorized();
   }
 
   try {

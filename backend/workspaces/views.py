@@ -5,6 +5,7 @@ from rest_framework.response import Response
 
 from common.mixins import WorkspaceScopedQuerysetMixin
 from common.permissions import IsWorkspaceMember, IsWorkspaceAdmin
+from common.errors import ApiError, ApiNotFoundError
 from audit.utils import log_event
 from audit.models import AuditEvent
 from workspaces.models import Workspace, WorkspaceMembership
@@ -58,7 +59,11 @@ class WorkspaceViewSet(viewsets.ModelViewSet):
             defaults={"role": serializer.validated_data["role"]},
         )
         if not created:
-            return Response({"detail": "User is already a member."}, status=status.HTTP_400_BAD_REQUEST)
+            raise ApiError(
+                code="WORKSPACE_USER_ALREADY_MEMBER",
+                detail="User is already a member.",
+                status_code=400,
+            )
         log_event(
             workspace=workspace, actor=request.user, action=AuditEvent.Action.MEMBER_ADD,
             target=membership, description=f"{serializer.user.username} added to workspace",
@@ -72,9 +77,13 @@ class WorkspaceViewSet(viewsets.ModelViewSet):
         try:
             membership = WorkspaceMembership.objects.get(workspace=workspace, user_id=user_id)
         except WorkspaceMembership.DoesNotExist:
-            return Response({"detail": "Not a member."}, status=status.HTTP_404_NOT_FOUND)
+            raise ApiNotFoundError(code="WORKSPACE_NOT_MEMBER", detail="Not a member.")
         if membership.user_id == workspace.owner_id:
-            return Response({"detail": "Cannot remove the workspace owner."}, status=status.HTTP_400_BAD_REQUEST)
+            raise ApiError(
+                code="WORKSPACE_OWNER_CANNOT_BE_REMOVED",
+                detail="Cannot remove the workspace owner.",
+                status_code=400,
+            )
         username = membership.user.username
         membership.delete()
         log_event(
@@ -127,8 +136,11 @@ class MembershipViewSet(viewsets.ModelViewSet):
 
     def perform_destroy(self, instance):
         if instance.user_id == instance.workspace.owner_id:
-            from rest_framework.exceptions import ValidationError
-            raise ValidationError("Cannot remove the workspace owner.")
+            raise ApiError(
+                code="WORKSPACE_OWNER_CANNOT_BE_REMOVED",
+                detail="Cannot remove the workspace owner.",
+                status_code=400,
+            )
         log_event(
             workspace=instance.workspace, actor=self.request.user, action=AuditEvent.Action.MEMBER_REMOVE,
             target=instance.workspace, description=f"{instance.user.username} removed from workspace",

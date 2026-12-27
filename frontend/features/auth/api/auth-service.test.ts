@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import type { ObtainTokenRequestDto } from '@/contracts'
+import type { ObtainTokenRequestDto, RegisterAccountRequestDto } from '@/contracts'
 
 const mockRequestNextApi = vi.fn()
+const mockApiRequest = vi.fn()
 
 vi.mock('@/lib/api/client/api-client', () => ({
   requestNextApi: (...args: unknown[]) => mockRequestNextApi(...args),
+  apiRequest: (...args: unknown[]) => mockApiRequest(...args),
 }))
 
 import { authService } from './auth-service'
@@ -31,6 +33,53 @@ describe('authService', () => {
         requestSchema: expect.any(Object),
         responseSchema: expect.any(Object),
       })
+    })
+  })
+
+  describe('register', () => {
+    it('calls apiRequest with register endpoint and payload', async () => {
+      const payload: RegisterAccountRequestDto = {
+        username: 'newuser',
+        email: 'new@example.com',
+        password: 'StrongPass123',
+      }
+      mockApiRequest.mockResolvedValue({
+        id: '1',
+        username: 'newuser',
+        email: 'new@example.com',
+        first_name: '',
+        last_name: '',
+      })
+
+      await authService.register(payload)
+
+      expect(mockApiRequest).toHaveBeenCalledWith('/api/accounts/register/', {
+        method: 'POST',
+        body: payload,
+        requestSchema: expect.any(Object),
+        responseSchema: expect.any(Object),
+      })
+    })
+
+    it('returns the registered user', async () => {
+      const registered = {
+        id: '1',
+        username: 'newuser',
+        email: 'new@example.com',
+        first_name: '',
+        last_name: '',
+      }
+      mockApiRequest.mockResolvedValue(registered)
+
+      const result = await authService.register({ username: 'newuser', password: 'StrongPass123' })
+
+      expect(result).toEqual(registered)
+    })
+
+    it('throws when register request fails', async () => {
+      mockApiRequest.mockRejectedValue(new Error('register failed'))
+
+      await expect(authService.register({ username: 'u', password: 'p' })).rejects.toThrow('register failed')
     })
   })
 

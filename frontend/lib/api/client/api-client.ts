@@ -24,12 +24,12 @@ export type ApiRequestOptions<TSchema extends z.ZodType> = ApiRequestConfig & {
 function toProxyUrl(path: string, query?: object): string {
   if (!path.startsWith("/api/")) {
     throw ApiError.configuration(
-      `Backend API paths must start with "/api/". Received: ${path}`
+      `مسیر API بک‌اند باید با "/api/" شروع شود. دریافت شد: ${path}`,
     )
   }
 
   if (path.includes("..") || path.includes("://") || path.includes("\\")) {
-    throw ApiError.configuration("Invalid backend API path.")
+    throw ApiError.configuration("مسیر API بک‌اند نامعتبر است.")
   }
 
   return `/api/backend${path}${buildQueryString(query)}`
@@ -98,7 +98,7 @@ export async function requestNextApi<TSchema extends z.ZodType>(
   options: ApiRequestOptions<TSchema>
 ): Promise<z.output<TSchema>> {
   if (!path.startsWith("/api/") || path.startsWith("/api/backend/")) {
-    throw ApiError.configuration("Invalid internal Next.js API path.")
+    throw ApiError.configuration("مسیر داخلی Next.js نامعتبر است.")
   }
 
   const { query, querySchema, ...requestOptions } = options

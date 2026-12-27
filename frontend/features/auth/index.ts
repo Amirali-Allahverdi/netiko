@@ -1,3 +1,5 @@
 export { LoginForm } from "./components/login-form"
+export { RegisterForm } from "./components/register-form"
 export { AuthShell } from "./components/auth-shell"
 export { loginCopy } from "./constants/login.copy"
+export { registerCopy } from "./constants/register.copy"

@@ -1,4 +1,5 @@
 import { ApiError } from '@/lib/api/core/api-error';
+import { jsonError } from '@/lib/api/core/http-error-response';
 import { proxyBackendRequest } from '@/lib/api/server/backend-proxy';
 
 export const runtime = 'nodejs';
@@ -19,23 +20,18 @@ async function handler(request: Request, context: RouteContext): Promise<Respons
         error.kind === 'network' ? 502 :
         error.status ?? 502;
 
-      return Response.json(
-        { detail: error.message, code: error.code },
-        { status, headers: { 'Cache-Control': 'no-store' } },
-      );
+      return jsonError(status, {
+        code: error.code,
+        message: error.message,
+        fieldErrors: error.fieldErrors,
+      });
     }
 
     if (error instanceof Error && error.name === 'TimeoutError') {
-      return Response.json(
-        { detail: 'The backend request timed out.' },
-        { status: 504, headers: { 'Cache-Control': 'no-store' } },
-      );
+      return jsonError(504, { code: 'GATEWAY_TIMEOUT' });
     }
 
-    return Response.json(
-      { detail: 'The backend service is temporarily unavailable.' },
-      { status: 502, headers: { 'Cache-Control': 'no-store' } },
-    );
+    return jsonError(502, { code: 'BAD_GATEWAY' });
   }
 }
 

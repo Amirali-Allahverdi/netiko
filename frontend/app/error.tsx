@@ -31,10 +31,10 @@ export default function AppError({ error, retry }: AppErrorProps) {
         textAlign: 'center',
       }}
     >
-      <h2>Something went wrong</h2>
-      <p>An unexpected error occurred. Please try again.</p>
+      <h2>چیزی اشتباه رخ داد</h2>
+      <p>یک خطای غیرمنتظره رخ داد. لطفاً دوباره تلاش کنید.</p>
       <button type="button" onClick={retry}>
-        Try again
+        تلاش مجدد
       </button>
     </main>
   );

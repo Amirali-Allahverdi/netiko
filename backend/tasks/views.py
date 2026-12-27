@@ -7,6 +7,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 
 from common.mixins import WorkspaceScopedQuerysetMixin, CreatedByMixin
 from common.permissions import IsWorkspaceMember, IsTeamLeadOrWorkspaceAdmin
+from common.errors import ApiError
 from audit.utils import log_event
 from audit.models import AuditEvent
 from tasks.models import Task, AssignmentRule
@@ -94,7 +95,7 @@ class TaskViewSet(WorkspaceScopedQuerysetMixin, CreatedByMixin, viewsets.ModelVi
         task = self.get_object()
         new_status = request.data.get("status")
         if new_status not in Task.Status.values:
-            return Response({"detail": "Invalid status."}, status=status.HTTP_400_BAD_REQUEST)
+            raise ApiError(code="TASK_INVALID_STATUS", detail="Invalid status.", status_code=400)
         old_status = task.status
         task.status = new_status
         task.save(update_fields=["status"])
@@ -113,9 +114,10 @@ class TaskViewSet(WorkspaceScopedQuerysetMixin, CreatedByMixin, viewsets.ModelVi
             task.assignee = None
         else:
             if not task.team.memberships.filter(user_id=assignee_id).exists():
-                return Response(
-                    {"detail": "Assignee must be a member of the task's team."},
-                    status=status.HTTP_400_BAD_REQUEST,
+                raise ApiError(
+                    code="TASK_ASSIGNEE_NOT_TEAM_MEMBER",
+                    detail="Assignee must be a member of the task's team.",
+                    status_code=400,
                 )
             task.assignee_id = assignee_id
         task.save(update_fields=["assignee"])
