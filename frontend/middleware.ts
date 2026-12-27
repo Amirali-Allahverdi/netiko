@@ -6,11 +6,23 @@ const PUBLIC_PATHS = ["/login", "/register", "/api"]
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+  const isAuthPage = pathname === "/login" || pathname === "/register"
+  const hasAccess = Boolean(request.cookies.get(ACCESS_COOKIE)?.value)
+  const hasRefresh = Boolean(request.cookies.get(REFRESH_COOKIE)?.value)
+  const isAuthenticated = hasAccess || hasRefresh
+
+  if (isAuthPage && isAuthenticated) {
+    const returnTo = request.nextUrl.searchParams.get("returnTo")
+    const url = request.nextUrl.clone()
+    url.pathname = returnTo && returnTo.startsWith("/") ? returnTo : "/"
+    url.search = ""
+    return NextResponse.redirect(url)
+  }
+
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
     return NextResponse.next()
   }
-  const hasAccess = Boolean(request.cookies.get(ACCESS_COOKIE)?.value)
-  const hasRefresh = Boolean(request.cookies.get(REFRESH_COOKIE)?.value)
+
   if (!hasAccess && !hasRefresh) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"
