@@ -63,7 +63,15 @@ export async function apiRequest<TSchema extends z.ZodType>(
     return await runRequest(url, requestOptions)
   } catch (error) {
     if (isApiError(error) && error.status === 401) {
-      await authService.refresh()
+      try {
+        await authService.refresh()
+      } catch {
+        if (typeof window !== "undefined") {
+          const returnTo = window.location.pathname + window.location.search
+          window.location.href = `/login?returnTo=${encodeURIComponent(returnTo)}`
+        }
+        throw error
+      }
       return await runRequest(url, requestOptions)
     }
     throw error
