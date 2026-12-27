@@ -30,6 +30,7 @@ export const RegisteredUserResponseSchema = z.object({
 
 export const CurrentUserResponseSchema = RegisteredUserResponseSchema.extend({
   date_joined: ISODateTimeSchema,
+  full_name: z.string(),
 })
 
 export const DetailMessageResponseSchema = z.object({ detail: z.string() })

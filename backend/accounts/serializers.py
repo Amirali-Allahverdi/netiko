@@ -30,10 +30,16 @@ class RegisterSerializer(serializers.ModelSerializer):
         return user
 
 class UserProfileSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField(read_only=True)
+
     class Meta:
         model = User
-        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'date_joined']
+        fields = ['id', 'username', 'email', 'first_name', 'last_name', 'full_name', 'date_joined']
         read_only_fields = ['id', 'username', 'date_joined']
+
+    def get_full_name(self, user):
+        full_name = f"{user.first_name or ''} {user.last_name or ''}".strip()
+        return full_name or user.username
 
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(write_only=True)
