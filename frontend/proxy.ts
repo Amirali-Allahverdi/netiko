@@ -4,7 +4,7 @@ const ACCESS_COOKIE = "netiko_access"
 const REFRESH_COOKIE = "netiko_refresh"
 const PUBLIC_PATHS = ["/login", "/register", "/api"]
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   const isAuthPage = pathname === "/login" || pathname === "/register"
   const hasAccess = Boolean(request.cookies.get(ACCESS_COOKIE)?.value)
@@ -19,7 +19,9 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
+  if (
+    PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))
+  ) {
     return NextResponse.next()
   }
 
