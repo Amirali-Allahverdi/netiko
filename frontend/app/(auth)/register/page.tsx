@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: registerCopy.metaTitle }
 export default function RegisterPage() {
   return (
     <AuthShell title={registerCopy.title} description={registerCopy.description}>
-      <RegisterForm />
+      <RegisterForm redirectTo="/workspace/create" />
     </AuthShell>
   )
 }
