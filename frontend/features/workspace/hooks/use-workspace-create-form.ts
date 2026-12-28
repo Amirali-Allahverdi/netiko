@@ -56,7 +56,8 @@ export function useWorkspaceCreateForm({
     formState: { isValid },
   } = form
 
-  const canSubmit = isValid && status === "available" && !isPending
+  const canSubmit =
+    isValid && !isPending && status !== "taken" && status !== "error" && status !== "invalid"
 
   const onSubmit = form.handleSubmit((values) => {
     mutate(values, {

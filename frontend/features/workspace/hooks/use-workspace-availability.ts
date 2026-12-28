@@ -26,15 +26,17 @@ export interface UseWorkspaceAvailabilityReturn {
  *   1. User types a name -> local validation (empty / unnormalizable).
  *   2. Value is normalized with the same rules as the Django backend slugify.
  *   3. Debounced (default 300ms) before the availability request.
- *   4. Outdated requests are cancelled (AbortController) and stale responses
- *      are ignored via an incrementing sequence number, so a late response can
- *      never overwrite the validation state of newer input.
+ *   4. Outdated responses are ignored via an incrementing sequence number, so a
+ *      late response can never overwrite the validation state of newer input.
  *
- * States: idle -> invalid | checking -> available | taken | error.
+ * States: idle -> invalid | checking -> taken | error.
  *
- * Backend limitation: no availability-checking endpoint exists, so the check is
- * a client-side best-effort resolution. The authoritative uniqueness check
- * happens at workspace creation.
+ * The frontend never fabricates `available`. Because no backend
+ * availability-checking endpoint exists, `checkAvailability` can only confirm
+ * a slug is `taken` (when it matches one of the caller's own workspaces); it
+ * cannot confirm global availability. A non-conflicting result therefore
+ * resolves to `idle` (no claim) rather than `available`. The authoritative
+ * uniqueness check remains workspace creation (POST /api/workspaces/).
  */
 export function useWorkspaceAvailability({
   value,
@@ -74,7 +76,9 @@ export function useWorkspaceAvailability({
         // Ignore stale responses from superseded input values.
         if (seq !== seqRef.current) return
 
-        setStatus(result.available ? "available" : "taken")
+        // Only a backend-confirmed conflict marks the name as taken. A
+        // non-conflicting result is never fabricated as "available".
+        setStatus(result.available === false ? "taken" : "idle")
       } catch (err) {
         if (seq !== seqRef.current) return
 

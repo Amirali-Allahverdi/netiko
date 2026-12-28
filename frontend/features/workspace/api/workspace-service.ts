@@ -1,6 +1,7 @@
 import {
   API_ROUTES,
   CreateWorkspaceRequestSchema,
+  PaginatedWorkspaceResponseSchema,
   WorkspaceResponseSchema,
 } from "@/contracts"
 import type {
@@ -10,7 +11,13 @@ import type {
 import { apiRequest } from "@/lib/api/client/api-client"
 
 export interface AvailabilityResult {
-  available: boolean
+  /**
+   * `true` only when the backend has explicitly confirmed the slug is not in
+   * use. `false` when the backend confirms the slug is taken. `null` when the
+   * backend cannot confirm global availability (no dedicated availability
+   * endpoint exists); the frontend must never fabricate `true`.
+   */
+  available: boolean | null
 }
 
 /**
@@ -21,10 +28,11 @@ export interface AvailabilityResult {
  *
  * Backend limitation (documented): there is no dedicated workspace
  * availability-checking endpoint. The scoped workspace list
- * (GET /api/workspaces/) only returns the caller's own memberships and cannot
- * answer global slug uniqueness. Until a backend endpoint is added
- * (e.g. GET /api/workspaces/available/?slug=), checkAvailability is a
- * client-side best-effort check. The authoritative uniqueness check happens at
+ * (GET /api/workspaces/) only returns the caller's own memberships, so it can
+ * confirm a slug is taken only when it belongs to the current user. It cannot
+ * answer global slug uniqueness. `checkAvailability` therefore queries the
+ * real list and reports `taken` only on an exact slug match; it never
+ * fabricates `available: true`. The authoritative uniqueness check remains
  * creation time (POST /api/workspaces/), where a uniqueness conflict is
  * handled gracefully.
  */
@@ -39,9 +47,13 @@ export const workspaceService = {
   },
 
   async checkAvailability(slug: string): Promise<AvailabilityResult> {
-    // Best-effort client-side availability: a non-empty normalized slug is
-    // treated as available because no backend endpoint can confirm global
-    // slug uniqueness. See module note above.
-    return { available: slug.length > 0 }
+    const response = await apiRequest(API_ROUTES.workspaces.list, {
+      method: "GET",
+      responseSchema: PaginatedWorkspaceResponseSchema,
+    })
+
+    const taken = response.results.some((workspace) => workspace.slug === slug)
+
+    return { available: taken ? false : null }
   },
 }
