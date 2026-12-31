@@ -5,7 +5,11 @@ import { workspaceCopy } from "../constants/workspace.copy"
 import { useWorkspaceCreateForm } from "../hooks/use-workspace-create-form"
 import { AuthField } from "@/features/auth/components/auth-field"
 
-export function WorkspaceCreateForm() {
+interface WorkspaceCreateFormProps {
+  redirectTo?: string
+}
+
+export function WorkspaceCreateForm({ redirectTo }: WorkspaceCreateFormProps) {
   const {
     form,
     onSubmit,
@@ -14,7 +18,7 @@ export function WorkspaceCreateForm() {
     status,
     slug,
     availabilityError,
-  } = useWorkspaceCreateForm()
+  } = useWorkspaceCreateForm({ redirectTo })
   const {
     register,
     formState: { errors },

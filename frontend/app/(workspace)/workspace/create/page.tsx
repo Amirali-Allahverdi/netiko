@@ -14,7 +14,7 @@ export default function WorkspaceCreatePage() {
       title={workspaceCopy.title}
       description={workspaceCopy.description}
     >
-      <WorkspaceCreateForm />
+      <WorkspaceCreateForm redirectTo="/finishing-register" />
     </AuthShell>
   )
 }

@@ -36,18 +36,6 @@ export function RegisterForm({ redirectTo }: RegisterFormProps) {
         registration={register("email")}
         error={errors.email?.message}
       />
-      {/* <AuthField
-        placeholder={registerCopy.fields.first_name.placeholder}
-        autoComplete="given-name"
-        registration={register("first_name")}
-        error={errors.first_name?.message}
-      />
-      <AuthField
-        placeholder={registerCopy.fields.last_name.placeholder}
-        autoComplete="family-name"
-        registration={register("last_name")}
-        error={errors.last_name?.message}
-      /> */}
       <AuthField
         type="password"
         placeholder={registerCopy.fields.password.placeholder}
