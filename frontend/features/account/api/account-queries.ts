@@ -4,7 +4,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { accountService } from "./account-service"
 import { queryKeys } from "@/lib/query/query-keys"
 import type {
+  ChangePasswordRequestDto,
   CurrentUserResponseDto,
+  DetailMessageResponseDto,
   UpdateCurrentUserRequestDto,
 } from "@/contracts"
 
@@ -27,5 +29,23 @@ export function useUpdateCurrentUser() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.accounts.me() })
     },
+  })
+}
+
+/**
+ * Change password mutation.
+ *
+ * Executes POST /api/accounts/change-password/. The backend does not invalidate
+ * existing sessions/tokens on password change, so no sign-out or cache
+ * invalidation is required here.
+ */
+export function useChangePassword() {
+  return useMutation<
+    DetailMessageResponseDto,
+    Error,
+    ChangePasswordRequestDto
+  >({
+    mutationKey: [...queryKeys.accounts.all, "change-password"],
+    mutationFn: accountService.changePassword,
   })
 }

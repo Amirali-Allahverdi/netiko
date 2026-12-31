@@ -1,14 +1,20 @@
 import {
+  ChangePasswordRequestSchema,
   CurrentUserResponseSchema,
+  DetailMessageResponseSchema,
   UpdateCurrentUserRequestSchema,
 } from "@/contracts"
 import type {
+  ChangePasswordRequestDto,
   CurrentUserResponseDto,
+  DetailMessageResponseDto,
   UpdateCurrentUserRequestDto,
 } from "@/contracts"
 
 export type {
+  ChangePasswordRequestDto,
   CurrentUserResponseDto,
+  DetailMessageResponseDto,
   UpdateCurrentUserRequestDto,
 }
 import { apiRequest } from "@/lib/api/client/api-client"
@@ -34,6 +40,33 @@ export const accountService = {
       body: payload,
       requestSchema: UpdateCurrentUserRequestSchema,
       responseSchema: CurrentUserResponseSchema,
+    })
+  },
+
+  /**
+   * POST /api/accounts/change-password/.
+   *
+   * Backend contract:
+   * - Authentication required (IsAuthenticated); JWT cookies are handled by the
+   *   BFF, so no tokens are exposed to JavaScript.
+   * - Body: { old_password, new_password }. The current password is verified
+   *   before the new one is set.
+   * - new_password runs through Django's password validators (minimum length,
+   *   common-password, numeric, attribute-similarity).
+   * - Success returns { detail: "Password updated." } with HTTP 200. Existing
+   *   sessions/tokens are NOT invalidated by the backend, so no sign-out is
+   *   triggered here.
+   * - Validation/auth failures return 400/401 with field_errors mapped by the
+   *   centralized ApiError handling.
+   */
+  changePassword(
+    payload: ChangePasswordRequestDto
+  ): Promise<DetailMessageResponseDto> {
+    return apiRequest("/api/accounts/change-password/", {
+      method: "POST",
+      body: payload,
+      requestSchema: ChangePasswordRequestSchema,
+      responseSchema: DetailMessageResponseSchema,
     })
   },
 }
