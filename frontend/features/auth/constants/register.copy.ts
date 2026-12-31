@@ -5,8 +5,6 @@ export const registerCopy = {
   fields: {
     username: { label: "نام کاربری", placeholder: "نام کاربری" },
     email: { label: "پست الکترونیک", placeholder: "ایمیل" },
-    first_name: { label: "نام", placeholder: "نام" },
-    last_name: { label: "نام خانوادگی", placeholder: "نام خانوادگی" },
     password: { label: "رمز عبور", placeholder: "رمز عبور" },
   },
   submit: "ثبت نام",
